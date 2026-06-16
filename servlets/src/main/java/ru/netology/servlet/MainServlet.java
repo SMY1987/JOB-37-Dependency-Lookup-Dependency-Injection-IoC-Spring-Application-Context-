@@ -1,75 +1,65 @@
 package ru.netology.servlet;
 
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import ru.netology.controller.PostController;
-import ru.netology.repository.PostRepository;
-import ru.netology.service.PostService;
 
+import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
 import java.io.IOException;
 
 public class MainServlet extends HttpServlet {
-  private PostController controller;
+    private PostController controller;
 
-  @Override
-  public void init() {
-    final var repository = new PostRepository();
-    final var service = new PostService(repository);
-    controller = new PostController(service);
-  }
-
-  @Override
-  protected void service(HttpServletRequest req, HttpServletResponse resp) {
-    try {
-      final var path = req.getRequestURI();
-      final var method = req.getMethod();
-
-      // Константы для маршрутов
-      final var api = "/api/posts";
-      final var idPattern = "/api/posts/\\d+";
-
-      switch (method) {
-        case "GET":
-          if (path.equals(api)) {
-            controller.all(resp);
-          } else if (path.matches(idPattern)) {
-            final var id = extractId(path);
-            controller.getById(id, resp);
-          } else {
-            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-          }
-          break;
-
-        case "POST":
-          if (path.equals(api)) {
-            controller.save(req.getReader(), resp);
-          } else {
-            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-          }
-          break;
-
-        case "DELETE":
-          if (path.matches(idPattern)) {
-            final var id = extractId(path);
-            controller.removeById(id, resp);
-          } else {
-            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-          }
-          break;
-
-        default:
-          resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-          break;
-      }
-    } catch (Exception e) {
-      e.printStackTrace();
-      resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    @Override
+    public void init() throws ServletException {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext("ru.netology.config");
+        this.controller = context.getBean(PostController.class);
     }
-  }
 
-  // Метод для извлечения id из URL
-  private long extractId(String path) {
-    return Long.parseLong(path.substring(path.lastIndexOf("/") + 1));
-  }
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        final String pathInfo = req.getPathInfo();
+
+        if (pathInfo == null || "/".equals(pathInfo)) {
+            controller.all(resp);
+        } else {
+            try {
+                final long id = Long.parseLong(pathInfo.substring(1));
+                controller.getById(id, resp);
+            } catch (NumberFormatException e) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            }
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        final String pathInfo = req.getPathInfo();
+
+        if (pathInfo == null || "/".equals(pathInfo)) {
+            final BufferedReader reader = req.getReader();
+            controller.save(reader, resp);
+        } else {
+            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        }
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        final String pathInfo = req.getPathInfo();
+
+        if (pathInfo != null && pathInfo.length() > 1) {
+            try {
+                final long id = Long.parseLong(pathInfo.substring(1));
+                controller.removeById(id, resp);
+            } catch (NumberFormatException e) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            }
+        } else {
+            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
+        }
+    }
 }

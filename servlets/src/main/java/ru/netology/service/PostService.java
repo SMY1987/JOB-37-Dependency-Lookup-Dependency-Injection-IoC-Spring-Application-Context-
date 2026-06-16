@@ -1,35 +1,36 @@
 package ru.netology.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import ru.netology.exception.NotFoundException;
 import ru.netology.model.Post;
 import ru.netology.repository.PostRepository;
 
 import java.util.List;
-import java.util.Optional;
 
+@Service
 public class PostService {
-  private final PostRepository repository;
+    private final PostRepository repository;
 
-  public PostService(PostRepository repository) {
-    this.repository = repository;
-  }
-
-  public Post getById(long id) {
-    Optional<Post> post = Optional.ofNullable(repository.getById(id));
-    if (post.isEmpty()) {
-      throw new NotFoundException();
+    @Autowired
+    public PostService(PostRepository repository) {
+        this.repository = repository;
     }
-    return post.get();
-  }
 
-  public List<Post> all() {
-    return null;
-  }
+    public List<Post> all() {
+        return repository.all();
+    }
 
-  public Object save(Post post) {
-      return null;
-  }
+    public Post getById(long id) {
+        return repository.getById(id)
+                .orElseThrow(() -> new NotFoundException("Post with id " + id + " not found"));
+    }
 
-  public void removeById(long id) {
-  }
+    public Post save(Post post) {
+        return repository.save(post);
+    }
+
+    public void removeById(long id) {
+        repository.removeById(id);
+    }
 }
