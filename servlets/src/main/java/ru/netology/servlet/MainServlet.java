@@ -1,6 +1,7 @@
 package ru.netology.servlet;
 
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.netology.config.JavaConfig;
 import ru.netology.controller.PostController;
 
 import javax.servlet.ServletException;
@@ -15,7 +16,7 @@ public class MainServlet extends HttpServlet {
 
     @Override
     public void init() throws ServletException {
-        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext("ru.netology.config");
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(JavaConfig.class);
         this.controller = context.getBean(PostController.class);
     }
 
